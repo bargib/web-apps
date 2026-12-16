@@ -86,6 +86,7 @@ define([
             };
             this._locked = false;
             this.emptyDBControls = [];
+            this._maxRecipients = 100;
 
             this._noApply = false;
             this._originalProps = null;
@@ -325,7 +326,7 @@ define([
                     } else
                         me.txtFieldFrom.setValue(1);
                     value = parseInt(me.txtFieldFrom.getValue());
-                    var tomax = Math.min(me._state.recipientsCount, value+99);
+                    var tomax = Math.min(me._state.recipientsCount, value+me._maxRecipients-1);
                     if (parseInt(me.txtFieldTo.getValue()) > tomax)
                         me.txtFieldTo.setValue(tomax);
 
@@ -360,7 +361,7 @@ define([
                         if (value===undefined || value===null || value<1)
                             me.txtFieldTo.setValue(1);
                         else {
-                            var tomax = Math.min(me._state.recipientsCount, parseInt(me.txtFieldFrom.getValue())+99);
+                            var tomax = Math.min(me._state.recipientsCount, parseInt(me.txtFieldFrom.getValue())+me._maxRecipients-1);
                             if (value > tomax)
                                 me.txtFieldTo.setValue(tomax);
                         }
@@ -413,6 +414,9 @@ define([
                     this.$el.find('.mmerge-format').addClass('hidden');
                     this.btnDownload.setVisible(false);
                     this.btnMerge.setVisible(true);
+                    // No server has to convert the document, so more letters fit in one merge
+                    this._maxRecipients = 1000;
+                    this.$el.find('#mmerge-lbl-max-recipients').text(this.textMaxRecepients.replace('100', this._maxRecipients));
                 }
                 if (!this.mode.canRequestSaveAs && !this.mode.mergeFolderUrl)
                     this.btnPortal.setVisible(false);
@@ -467,7 +471,7 @@ define([
                     numto = this._state.recipientsCount-1;
                 }
                 this.txtFieldFrom.setValue(numfrom+1);
-                this.txtFieldTo.setValue(Math.min(numto+1, numfrom+100));
+                this.txtFieldTo.setValue(Math.min(numto+1, numfrom+this._maxRecipients));
 
                 var num = parseInt(this.txtFieldNum.getValue());
                 num = isNaN(num) ? 0 : num-1;
@@ -545,8 +549,22 @@ define([
         },
 
         onDownloadClick: function(type, btn, e) {
+            if (this.radioAll.getValue() && this._state.recipientsCount > this._maxRecipients) {
+                var me = this;
+                Common.UI.warning({
+                    msg: this.warnMaxRecipients.replace('%1', this._maxRecipients).replace('%2', this._state.recipientsCount),
+                    buttons: ['ok', 'cancel'],
+                    callback: function(btn) {
+                        (btn == 'ok') ? me.downloadMerged(type) : me.fireEvent('editcomplete', me);
+                    }
+                });
+            } else
+                this.downloadMerged(type);
+        },
+
+        downloadMerged: function(type) {
             if (this.api) {
-                var from = 0, to = Math.min(Math.max(this._state.recipientsCount-1, 0), 99);
+                var from = 0, to = Math.min(Math.max(this._state.recipientsCount-1, 0), this._maxRecipients-1);
                 if (this.radioCurrent.getValue()) {
                     from = to = parseInt(this.txtFieldNum.getValue())-1;
                 } else if (this.radioFromTo.getValue()) {
@@ -555,7 +573,7 @@ define([
 
                     from = parseInt(this.txtFieldFrom.getValue())-1;
                     to = parseInt(this.txtFieldTo.getValue())-1;
-                    to = Math.min(to, from + 99);
+                    to = Math.min(to, from + this._maxRecipients-1);
                     this.txtFieldTo.setValue(to+1);
                 }
                 if (!this.api.asc_DownloadAsMailMerge(this.cmbMergeTo.getValue(), from, to, type)) {
@@ -623,13 +641,13 @@ define([
                 return;
             }
 
-            var from = 0, to = Math.min(Math.max(this._state.recipientsCount-1, 0), 99);
+            var from = 0, to = Math.min(Math.max(this._state.recipientsCount-1, 0), this._maxRecipients-1);
             if (this.radioFromTo.getValue()) {
                 if (!this.checkFromToValues())
                     return;
                 from = parseInt(this.txtFieldFrom.getValue())-1;
                 to = parseInt(this.txtFieldTo.getValue())-1;
-                to = Math.min(to, from + 99);
+                to = Math.min(to, from + this._maxRecipients-1);
                 this.txtFieldTo.setValue(to+1);
             }
             if (this.emailAddresses==undefined) {
@@ -723,7 +741,7 @@ define([
 
         sendMergeDataByEmail: function() {
             if (this.api) {
-                var from = 0, to = Math.min(Math.max(this._state.recipientsCount-1, 0), 99);
+                var from = 0, to = Math.min(Math.max(this._state.recipientsCount-1, 0), this._maxRecipients-1);
                 if (this.radioCurrent.getValue()) {
                     from = to = parseInt(this.txtFieldNum.getValue())-1;
                 } else if (this.radioFromTo.getValue()) {
@@ -935,7 +953,8 @@ define([
         txtFromToError: '"From" value must be less than "To" value',
         textMergeFields: 'Merge Fields',
         textGoToMail: 'Go to Mail',
-        textAddRecipients: 'Add some recipients to the list first'
+        textAddRecipients: 'Add some recipients to the list first',
+        warnMaxRecipients: 'Only the first %1 of %2 records will be merged. To merge the rest, use "From" and "To". Do you want to continue?'
 
     }, DE.Views.MailMergeSettings || {}));
 });

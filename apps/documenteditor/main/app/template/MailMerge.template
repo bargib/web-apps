@@ -56,7 +56,7 @@
     </tr>
     <tr>
         <td class="padding-medium">
-            <label style=""><%= scope.textMaxRecepients %></label>
+            <label id="mmerge-lbl-max-recipients"><%= scope.textMaxRecepients %></label>
             <label class="link-solid canfocused" id="mmerge-readmore-link" data-hint="1" data-hint-direction="bottom" data-hint-offset="small"><%= scope.textReadMore %></label>
         </td>
     </tr>
