@@ -408,8 +408,12 @@ define([
             this.$el.on('click', '#mmerge-readmore-link', _.bind(this.openHelp, this));
 
             if (this.mode) {
-                // Saving the merged document needs a server, which the desktop app doesn't have yet
-                this.mode.isOffline && this.$el.find('.mmerge-output').addClass('hidden');
+                if (this.mode.isOffline) {
+                    // The desktop app opens the merged document in a new tab, the format is chosen when saving it
+                    this.$el.find('.mmerge-format').addClass('hidden');
+                    this.btnDownload.setVisible(false);
+                    this.btnMerge.setVisible(true);
+                }
                 if (!this.mode.canRequestSaveAs && !this.mode.mergeFolderUrl)
                     this.btnPortal.setVisible(false);
                 if (!this.mode.canSendEmailAddresses) {
@@ -614,6 +618,11 @@ define([
         },
 
         onMergeClick: function(type, btn, e) {
+            if (this.mode.isOffline) {
+                this.onDownloadClick(true);
+                return;
+            }
+
             var from = 0, to = Math.min(Math.max(this._state.recipientsCount-1, 0), 99);
             if (this.radioFromTo.getValue()) {
                 if (!this.checkFromToValues())
