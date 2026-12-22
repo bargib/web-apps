@@ -32,6 +32,11 @@
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
 /**
  *  app.js
  *
@@ -274,6 +279,7 @@ require([
                     'documenteditor/main/app/view/LineNumbersDialog',
                     'documenteditor/main/app/view/HyphenationDialog',
                     'documenteditor/main/app/view/CellsAddDialog',
+                    'documenteditor/main/app/view/MailMergeRuleDialog',
                     'documenteditor/main/app/view/NumberingValueDialog',
                     'documenteditor/main/app/view/ListIndentsDialog',
                     'documenteditor/main/app/view/ProtectDialog',

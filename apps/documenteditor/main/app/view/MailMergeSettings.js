@@ -32,6 +32,11 @@
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
 /**
  * Date: 20.02.15
  */
@@ -130,6 +135,34 @@ define([
                 dataHintDirection: 'bottom',
                 dataHintOffset: 'big'
             });
+
+            this.btnRules = new Common.UI.Button({
+                parentEl: $('#mmerge-btn-rules',me.$el),
+                cls: 'btn-text-menu-default',
+                caption: this.textRules,
+                style: 'width: 100%;',
+                lock: [_set.noFields, _set.preview, _set.coAuth, _set.lostConnect],
+                menu        : new Common.UI.Menu({
+                    style: 'min-width: 190px;max-width: 400px;',
+                    items: [
+                        {caption: this.textRuleIf,     value: 'IF'},
+                        {caption: this.textRuleRec,    value: 'MERGEREC'},
+                        {caption: this.textRuleSeq,    value: 'MERGESEQ'},
+                        {caption: this.textRuleNext,   value: 'NEXT'},
+                        {caption: this.textRuleNextIf, value: 'NEXTIF'},
+                        {caption: this.textRuleSkipIf, value: 'SKIPIF'},
+                        {caption: '--'},
+                        this.mnuEditRule = new Common.UI.MenuItem({caption: this.textEditRule, value: 'edit'})
+                    ]
+                }),
+                dataHint: '1',
+                dataHintDirection: 'bottom',
+                dataHintOffset: 'big'
+            });
+            this.btnRules.menu.on('show:before', function() {
+                me.mnuEditRule.setDisabled(!me.getCurrentRule());
+            });
+            this.btnRules.menu.on('item:click', _.bind(this.onRuleClick, this));
 
             this.txtFieldNum = new Common.UI.InputField({
                 el          : $('#mmerge-field-num', me.$el),
@@ -469,7 +502,7 @@ define([
                 });
 
                 this.lockControls(DE.enumLockMM.noFields, this._state.fieldsList.length<1, {
-                    array: [this.btnInsField, this.chHighlight]
+                    array: [this.btnInsField, this.btnRules, this.chHighlight]
                 });
 
                 this.lblAddRecipients[(this._state.fieldsList.length<1) ? 'show' : 'hide']();
@@ -821,17 +854,54 @@ define([
             if (this._initSettings) return;
 
             this.lockControls(DE.enumLockMM.lostConnect, disable, {
-                array: _.union([this.btnEditData, this.btnInsField, this.chHighlight], (this.mode.canRequestSaveAs || this.mode.mergeFolderUrl) ? [this.btnPortal] : []),
+                array: _.union([this.btnEditData, this.btnInsField, this.btnRules, this.chHighlight], (this.mode.canRequestSaveAs || this.mode.mergeFolderUrl) ? [this.btnPortal] : []),
                 merge: true
             });
         },
 
         disableInsertControls: function(disable) {
-            this.lockControls(DE.enumLockMM.coAuth, disable, {array: [this.btnInsField]});
+            this.lockControls(DE.enumLockMM.coAuth, disable, {array: [this.btnInsField, this.btnRules]});
         },
 
         setMode: function(mode) {
             this.mode = mode;
+        },
+
+        // The rule at the cursor, when it has something to change: a rule without a comparison has not
+        getCurrentRule: function() {
+            var rule = this.api ? this.api.asc_GetMailMergeRule() : null;
+            return rule && rule.field ? rule : null;
+        },
+
+        onRuleClick: function(menu, item) {
+            if (!this.api) return;
+
+            if (item.value === 'edit') {
+                // Another user can have removed the rule since the menu was opened
+                var rule = this.getCurrentRule();
+                rule && this.showRuleDialog(undefined, rule);
+            } else if (item.value === 'IF' || item.value === 'NEXTIF' || item.value === 'SKIPIF')
+                this.showRuleDialog(item.value);
+            else {
+                var me = this,
+                    onEnd = function() { me.fireEvent('editcomplete', me); };
+                if (this.api.asc_AddMailMergeRule({type: item.value}))
+                    onEnd();
+                else
+                    Common.UI.warning({maxwidth: 500, msg: this.txtRuleNotAdded, callback: onEnd});
+            }
+        },
+
+        showRuleDialog: function(type, rule) {
+            var me = this;
+            (new DE.Views.MailMergeRuleDialog({
+                api: this.api,
+                type: type,
+                rule: rule,
+                handler: function() {
+                    me.fireEvent('editcomplete', me);
+                }
+            })).show();
         },
 
         disableEditing: function(disable) {
@@ -860,7 +930,7 @@ define([
                 shortcuts: false
             }, 'mailmerge');
 
-            this.lockControls(DE.enumLockMM.preview, disable, {array: [this.btnInsField, this.btnEditData]});
+            this.lockControls(DE.enumLockMM.preview, disable, {array: [this.btnInsField, this.btnRules, this.btnEditData]});
         },
 
         setDocumentName: function(name) {
@@ -887,6 +957,15 @@ define([
         textDataSource:     'Data Source',
         textEditData:       'Edit recipients list',
         textInsertField:    'Insert Merge Field',
+        textRules:          'Rules',
+        textRuleIf:         'If...Then...Else',
+        textRuleRec:        'Record number',
+        textRuleSeq:        'Letter number',
+        textRuleNext:       'Next record',
+        textRuleNextIf:     'Next record if',
+        textRuleSkipIf:     'Skip record if',
+        textEditRule:       'Edit rule',
+        txtRuleNotAdded:    'The rule could not be inserted. The text may be locked, or another user may be editing it.',
         textHighlight:      'Highlight merge fields',
         textPreview:        'Preview results',
         textPdf:            'PDF',

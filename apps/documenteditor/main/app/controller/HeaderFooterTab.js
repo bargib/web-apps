@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 /**
  *  HeaderFooterTab.js
  *
@@ -120,8 +125,43 @@ define([
             }
         },
 
+        // A mail merge rule is changed in its own dialog: the text of its code has no merge fields, so they would
+        // turn into plain text here
+        editMailMergeRule: function() {
+            var me = this,
+                rule = this.api ? this.api.asc_GetMailMergeRule() : null;
+            if (!rule || !rule.field)
+                return false;
+
+            (new DE.Views.MailMergeRuleDialog({
+                api: this.api,
+                rule: rule,
+                handler: function() {
+                    Common.NotificationCenter.trigger('edit:complete', me.toolbar);
+                }
+            })).show();
+            return true;
+        },
+
         onInsFieldClick: function(type) {
             var me = this;
+            if (type === 'edit') {
+                if (this.editMailMergeRule())
+                    return;
+
+                // The dialog below has the code as text, so the fields in it would turn into plain text
+                if (this.api && this.api.asc_HasNestedComplexFields()) {
+                    Common.UI.warning({
+                        maxwidth: 500,
+                        msg: this.txtNestedFields,
+                        callback: function() {
+                            Common.NotificationCenter.trigger('edit:complete', me.toolbar);
+                        }
+                    });
+                    return;
+                }
+            }
+
             (new Common.Views.TextInputDialog({
                 width: 450,
                 title: me.textFieldTitle,

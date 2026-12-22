@@ -16,8 +16,13 @@
         </td>
     </tr>
     <tr>
-        <td style="padding-bottom: 13px;">
+        <td style="padding-bottom: 8px;">
             <div id="mmerge-btn-ins-field" style="width:100%;"></div>
+        </td>
+    </tr>
+    <tr>
+        <td style="padding-bottom: 13px;">
+            <div id="mmerge-btn-rules" style="width:100%;"></div>
         </td>
     </tr>
     <tr>
