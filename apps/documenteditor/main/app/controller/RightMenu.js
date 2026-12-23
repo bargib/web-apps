@@ -32,6 +32,11 @@
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
 /**
  *  RightMenu.js
  *
@@ -417,6 +422,8 @@ define([
                 this.api.asc_registerCallback('asc_doubleClickOnObject', _.bind(this.onDoubleClickOnObject, this));
                 if (this.rightmenu.mergeSettings) {
                     this.rightmenu.mergeSettings.setDocumentName(this.getApplication().getController('Viewport').getView('Common.Views.Header').getDocumentCaption());
+                    this.api.asc_registerCallback('asc_onStartAction',       _.bind(this.onLongActionBegin, this));
+                    this.api.asc_registerCallback('asc_onEndAction',         _.bind(this.onLongActionEnd, this));
                     this.api.asc_registerCallback('asc_onStartMailMerge',    _.bind(this.onStartMailMerge, this));
                 }
                 this.api.asc_registerCallback('asc_onError',             _.bind(this.onError, this));
@@ -458,7 +465,36 @@ define([
             }
         },
 
+        isMailMergeLoading: function() {
+            return !!this._beforeMailMerge;
+        },
+
+        onLongActionBegin: function(type, id) {
+            if (id !== Asc.c_oAscAsyncAction['MailMergeLoadFile'] || this._beforeMailMerge) return;
+
+            // What to go back to if the list can't be loaded
+            var plugin = _.find(this.rightmenu.buttons, function(btn) { return btn.options.type === 'plugin' && btn.pressed; });
+            this._beforeMailMerge = {
+                hidden: this._settings[Common.Utils.documentSettingsType.MailMerge].hidden,
+                minimized: this.rightmenu.minimizedMode,
+                panelId: this.rightmenu.GetActivePane(),
+                pluginId: plugin && plugin.options.value
+            };
+            this.showMailMerge();
+            this.rightmenu.mergeSettings.setLoading(true);
+        },
+
+        onLongActionEnd: function(type, id) {
+            if (id === Asc.c_oAscAsyncAction['MailMergeLoadFile'] && this._isErrorNow)
+                this._beforeMailMerge && this.cancelMailMerge();
+        },
+
         onStartMailMerge: function() {
+            this._beforeMailMerge = null;
+            this.showMailMerge();
+        },
+
+        showMailMerge: function() {
             var type = Common.Utils.documentSettingsType.MailMerge;
             this._settings[type].hidden = 0;
             this._settings[type].btn.setDisabled(false);
@@ -470,14 +506,48 @@ define([
         },
 
         onError: function(id, level, errData) {
-            if (id==Asc.c_oAscError.ID.MailMergeLoadFile) {
-                this._settings[Common.Utils.documentSettingsType.MailMerge].hidden = 1;
-                this._settings[Common.Utils.documentSettingsType.MailMerge].btn.setDisabled(true);
-                this.rightmenu.setDisabledMoreMenuItem(this._settings[Common.Utils.documentSettingsType.MailMerge].btn, true);
-                var selectedElements = this.api.getSelectedElements();
-                if (selectedElements.length>0)
-                    this.onFocusObject(selectedElements);
+            if (!this._beforeMailMerge) return;
+
+            if (id === Asc.c_oAscError.ID.MailMergeLoadFile) {
+                this.cancelMailMerge();
+                return;
             }
+
+            // The server's own errors for the list, such as a missing file, have other ids. The editor
+            // ends the action right after them. Any other error leaves the list on its way.
+            var me = this;
+            this._isErrorNow = true;
+            _.defer(function() { me._isErrorNow = false; });
+        },
+
+        // Goes back to the panel from before the list was chosen. An earlier list is still there.
+        cancelMailMerge: function() {
+            var before = this._beforeMailMerge,
+                merge = this._settings[Common.Utils.documentSettingsType.MailMerge],
+                isActive = this.rightmenu.GetActivePane() === merge.panelId;
+
+            this._beforeMailMerge = null;
+            this.rightmenu.mergeSettings.setLoading(false);
+
+            if (before.hidden) {
+                merge.hidden = 1;
+                merge.btn.setDisabled(true);
+                this.rightmenu.setDisabledMoreMenuItem(merge.btn, true);
+            }
+
+            if (isActive && before.minimized) {
+                merge.btn.toggle(false, true);
+                merge.btn.trigger('click', merge.btn);
+            } else if (isActive && before.pluginId) {
+                this.openPlugin(before.pluginId);
+            } else if (isActive && before.panelId !== merge.panelId) {
+                var previous = _.findIndex(this._settings, function(item) { return !!item && item.panelId === before.panelId; });
+                (previous > -1) && this.rightmenu.SetActivePane(previous);
+            }
+
+            var selectedElements = this.api.getSelectedElements();
+            if (selectedElements.length>0)
+                this.onFocusObject(selectedElements);
         },
 
         onApiUpdateSignatures: function(valid, requested){

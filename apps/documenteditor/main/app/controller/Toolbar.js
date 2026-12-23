@@ -3856,7 +3856,7 @@ define([
         },
 
         onSelectRecepientsClick: function(type) {
-            if (this._mailMergeDlg) return;
+            if (this._mailMergeDlg || this.isMailMergeLoading()) return;
 
             var me = this;
             if (type === 'file') {
@@ -3884,6 +3884,12 @@ define([
             } else if (type === 'storage') {
                 Common.NotificationCenter.trigger('storage:spreadsheet-load', 'mailmerge');
             }
+        },
+
+        // The editor can only wait for one recipient list at a time
+        isMailMergeLoading: function() {
+            var rightMenu = this.getApplication().getController('RightMenu');
+            return !!rightMenu && rightMenu.isMailMergeLoading();
         },
 
         setMailMergeRecipients: function(recepients) {
@@ -3918,6 +3924,8 @@ define([
 
         insertSpreadsheetFromStorage: function(data) {
             if (data && (data.c==='mailmerge')) {
+                if (this.isMailMergeLoading()) return;
+
                 this.api.asc_StartMailMerge(data);
                 if (!this.mergeEditor)
                     this.mergeEditor = this.getApplication().getController('Common.Controllers.ExternalMergeEditor').getView('Common.Views.ExternalMergeEditor');

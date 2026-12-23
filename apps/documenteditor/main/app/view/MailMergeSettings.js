@@ -32,6 +32,11 @@
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
 /**
  * Date: 20.02.15
  */
@@ -48,6 +53,7 @@ define([
 
     DE.enumLockMM = {
         lostConnect:    'disconnect',
+        loading:        'loading',
         preview:        'preview',
         coAuth:         'co-auth',
         noFields:       'no-fields',
@@ -120,7 +126,7 @@ define([
                 cls: 'btn-text-menu-default',
                 caption: this.textInsertField,
                 style: 'width: 100%;',
-                lock: [_set.noFields, _set.preview, _set.coAuth, _set.lostConnect],
+                lock: [_set.noFields, _set.preview, _set.coAuth, _set.lostConnect, _set.loading],
                 menu        : new Common.UI.Menu({
                     style: 'min-width: 190px;max-width: 400px;',
                     maxHeight: 200,
@@ -150,7 +156,7 @@ define([
 
                     return true;
                 },
-                lock: [_set.noRecipients, _set.lostConnect],
+                lock: [_set.noRecipients, _set.lostConnect, _set.loading],
                 dataHint: '1',
                 dataHintDirection: 'bottom',
                 dataHintOffset: 'big'
@@ -165,7 +171,7 @@ define([
 
             this.btnEditData = new Common.UI.Button({
                 el: me.$el.find('#mmerge-button-edit-data'),
-                lock: [_set.preview, _set.lostConnect]
+                lock: [_set.preview, _set.lostConnect, _set.loading]
             });
             this.btnEditData.on('click', _.bind(this.onEditData, this));
 
@@ -174,7 +180,7 @@ define([
             this.chHighlight = new Common.UI.CheckBox({
                 el: me.$el.find('#mmerge-switcher-highlight'),
                 labelText: this.textHighlight,
-                lock: [_set.noFields, _set.lostConnect],
+                lock: [_set.noFields, _set.lostConnect, _set.loading],
                 dataHint: '1',
                 dataHintDirection: 'left',
                 dataHintOffset: 'small'
@@ -184,7 +190,7 @@ define([
             this.chPreview = new Common.UI.CheckBox({
                 el: me.$el.find('#mmerge-switcher-preview'),
                 labelText: this.textPreview,
-                lock: [_set.noRecipients, _set.lostConnect],
+                lock: [_set.noRecipients, _set.lostConnect, _set.loading],
                 dataHint: '1',
                 dataHintDirection: 'left',
                 dataHintOffset: 'small'
@@ -199,7 +205,7 @@ define([
                 disabled: true,
                 value: 0,
                 hint: this.txtFirst,
-                lock: [_set.noRecipients, _set.lostConnect],
+                lock: [_set.noRecipients, _set.lostConnect, _set.loading],
                 dataHint: '1',
                 dataHintDirection: 'bottom'
             });
@@ -213,7 +219,7 @@ define([
                 disabled: true,
                 value: 1,
                 hint: this.txtPrev,
-                lock: [_set.noRecipients, _set.lostConnect],
+                lock: [_set.noRecipients, _set.lostConnect, _set.loading],
                 dataHint: '1',
                 dataHintDirection: 'bottom'
             });
@@ -226,7 +232,7 @@ define([
                 iconCls: 'toolbar__icon btn-nextitem icon-rtl',
                 value: 2,
                 hint: this.txtNext,
-                lock: [_set.noRecipients, _set.lostConnect],
+                lock: [_set.noRecipients, _set.lostConnect, _set.loading],
                 dataHint: '1',
                 dataHintDirection: 'bottom'
             });
@@ -239,7 +245,7 @@ define([
                 iconCls: 'toolbar__icon btn-lastitem icon-rtl',
                 value: 3,
                 hint: this.txtLast,
-                lock: [_set.noRecipients, _set.lostConnect],
+                lock: [_set.noRecipients, _set.lostConnect, _set.loading],
                 dataHint: '1',
                 dataHintDirection: 'bottom'
             });
@@ -258,7 +264,7 @@ define([
                 menuStyle: 'min-width: 190px;',
                 editable: false,
                 data: this._arrMergeSrc,
-                lock: [_set.noRecipients, _set.lostConnect],
+                lock: [_set.noRecipients, _set.lostConnect, _set.loading],
                 dataHint: '1',
                 dataHintDirection: 'bottom',
                 dataHintOffset: 'big'
@@ -272,7 +278,7 @@ define([
                 labelText: this.textAll,
                 name: 'asc-radio-merge',
                 checked: true,
-                lock: [_set.noRecipients, _set.lostConnect],
+                lock: [_set.noRecipients, _set.lostConnect, _set.loading],
                 dataHint: '1',
                 dataHintDirection: 'left',
                 dataHintOffset: 'small'
@@ -283,7 +289,7 @@ define([
                 el: $('#mmerge-radio-current', me.$el),
                 labelText: this.textCurrent,
                 name: 'asc-radio-merge',
-                lock: [_set.noRecipients, _set.lostConnect],
+                lock: [_set.noRecipients, _set.lostConnect, _set.loading],
                 dataHint: '1',
                 dataHintDirection: 'left',
                 dataHintOffset: 'small'
@@ -294,7 +300,7 @@ define([
                 el: $('#mmerge-radio-from-to', me.$el),
                 labelText: this.textFrom,
                 name: 'asc-radio-merge',
-                lock: [_set.noRecipients, _set.lostConnect],
+                lock: [_set.noRecipients, _set.lostConnect, _set.loading],
                 dataHint: '1',
                 dataHintDirection: 'left',
                 dataHintOffset: 'small'
@@ -309,7 +315,7 @@ define([
                 maskExp     : /[0-9]/,
                 value       : 0,
                 disabled    : true,
-                lock: [_set.radioAllCurr, _set.noRecipients, _set.lostConnect],
+                lock: [_set.radioAllCurr, _set.noRecipients, _set.lostConnect, _set.loading],
                 validation  : function(value) {
                     if (/(^[0-9]+$)/.test(value)) {
                         value = parseInt(value);
@@ -348,7 +354,7 @@ define([
                 maskExp     : /[0-9]/,
                 value       : 0,
                 disabled    : true,
-                lock: [_set.radioAllCurr, _set.noRecipients, _set.lostConnect],
+                lock: [_set.radioAllCurr, _set.noRecipients, _set.lostConnect, _set.loading],
                 validation  : function(value) {
                     if (/(^[0-9]+$)/.test(value)) {
                         value = parseInt(value);
@@ -384,18 +390,18 @@ define([
 
             this.btnDownload = new Common.UI.Button({
                 el: $('#mmerge-button-download', me.$el),
-                lock: [_set.noRecipients, _set.lostConnect]
+                lock: [_set.noRecipients, _set.lostConnect, _set.loading]
             }).on('click', _.bind(this.onDownloadClick, this, true));
             this.emptyDBControls.push(this.btnDownload);
 
             this.btnPortal = new Common.UI.Button({
                 el: $('#mmerge-button-portal', me.$el),
-                lock: [_set.noRecipients, _set.lostConnect]
+                lock: [_set.noRecipients, _set.lostConnect, _set.loading]
             }).on('click', _.bind(this.onDownloadClick, this, false));
 
             this.btnMerge = new Common.UI.Button({
                 el: $('#mmerge-button-merge', me.$el),
-                lock: [_set.noRecipients, _set.lostConnect]
+                lock: [_set.noRecipients, _set.lostConnect, _set.loading]
             }).on('click', _.bind(this.onMergeClick, this, false));
             this.emptyDBControls.push(this.btnMerge);
 
@@ -798,6 +804,7 @@ define([
         },
 
         onStartMailMerge: function() {
+            this.setLoading(false);
             this.btnInsField && this.btnInsField.menu.removeAll();
             this.txtFieldNum && this.txtFieldNum.setValue(1);
             this.ChangeSettings({
@@ -824,6 +831,22 @@ define([
                 array: _.union([this.btnEditData, this.btnInsField, this.chHighlight], (this.mode.canRequestSaveAs || this.mode.mergeFolderUrl) ? [this.btnPortal] : []),
                 merge: true
             });
+        },
+
+        // Nothing in the panel works until the recipient list is there
+        setLoading: function(loading) {
+            if (this._initSettings) return;
+
+            this.lockControls(DE.enumLockMM.loading, loading, {
+                array: [this.btnEditData, this.btnInsField, this.chHighlight, this.btnPortal],
+                merge: true
+            });
+            if (loading)
+                this.lblAddRecipients.hide();
+            else {
+                this.lblAddRecipients[(this._state.fieldsList.length<1) ? 'show' : 'hide']();
+                this.disableFieldBtns(parseInt(this.txtFieldNum.getValue()) - 1);
+            }
         },
 
         disableInsertControls: function(disable) {
