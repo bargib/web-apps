@@ -3403,6 +3403,7 @@
   "DE.Views.MailMergeSettings.txtNext": "To next record",
   "DE.Views.MailMergeSettings.txtPrev": "To previous record",
   "DE.Views.MailMergeSettings.txtUntitled": "Untitled",
+  "DE.Views.MailMergeSettings.warnMaxRecipients": "Only the first %1 of %2 records will be merged. To merge the rest, use \"From\" and \"To\". Do you want to continue?",
   "DE.Views.MailMergeSettings.warnProcessMailMerge": "Starting merge failed",
   "DE.Views.Navigation.strNavigate": "Headings",
   "DE.Views.Navigation.txtClosePanel": "Close headings",

@@ -32,6 +32,11 @@
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
 /**
  * Date: 20.02.15
  */
@@ -81,6 +86,7 @@ define([
             };
             this._locked = false;
             this.emptyDBControls = [];
+            this._maxRecipients = 100;
 
             this._noApply = false;
             this._originalProps = null;
@@ -320,7 +326,7 @@ define([
                     } else
                         me.txtFieldFrom.setValue(1);
                     value = parseInt(me.txtFieldFrom.getValue());
-                    var tomax = Math.min(me._state.recipientsCount, value+99);
+                    var tomax = Math.min(me._state.recipientsCount, value+me._maxRecipients-1);
                     if (parseInt(me.txtFieldTo.getValue()) > tomax)
                         me.txtFieldTo.setValue(tomax);
 
@@ -355,7 +361,7 @@ define([
                         if (value===undefined || value===null || value<1)
                             me.txtFieldTo.setValue(1);
                         else {
-                            var tomax = Math.min(me._state.recipientsCount, parseInt(me.txtFieldFrom.getValue())+99);
+                            var tomax = Math.min(me._state.recipientsCount, parseInt(me.txtFieldFrom.getValue())+me._maxRecipients-1);
                             if (value > tomax)
                                 me.txtFieldTo.setValue(tomax);
                         }
@@ -456,7 +462,7 @@ define([
                     numto = this._state.recipientsCount-1;
                 }
                 this.txtFieldFrom.setValue(numfrom+1);
-                this.txtFieldTo.setValue(Math.min(numto+1, numfrom+100));
+                this.txtFieldTo.setValue(Math.min(numto+1, numfrom+this._maxRecipients));
 
                 var num = parseInt(this.txtFieldNum.getValue());
                 num = isNaN(num) ? 0 : num-1;
@@ -533,9 +539,31 @@ define([
             return true;
         },
 
+        // "All records" stops at the limit, which is easy to miss with a long list
+        confirmMaxRecipients: function(onContinue) {
+            if (!this.radioAll.getValue() || this._state.recipientsCount <= this._maxRecipients) {
+                onContinue.call(this);
+                return;
+            }
+
+            Common.UI.warning({
+                msg: this.warnMaxRecipients.replace('%1', this._maxRecipients).replace('%2', this._state.recipientsCount),
+                buttons: ['ok', 'cancel'],
+                callback: _.bind(function(btn) {
+                    (btn == 'ok') ? onContinue.call(this) : this.fireEvent('editcomplete', this);
+                }, this)
+            });
+        },
+
         onDownloadClick: function(type, btn, e) {
+            this.confirmMaxRecipients(function() {
+                this.downloadMerged(type);
+            });
+        },
+
+        downloadMerged: function(type) {
             if (this.api) {
-                var from = 0, to = Math.min(Math.max(this._state.recipientsCount-1, 0), 99);
+                var from = 0, to = Math.min(Math.max(this._state.recipientsCount-1, 0), this._maxRecipients-1);
                 if (this.radioCurrent.getValue()) {
                     from = to = parseInt(this.txtFieldNum.getValue())-1;
                 } else if (this.radioFromTo.getValue()) {
@@ -544,7 +572,7 @@ define([
 
                     from = parseInt(this.txtFieldFrom.getValue())-1;
                     to = parseInt(this.txtFieldTo.getValue())-1;
-                    to = Math.min(to, from + 99);
+                    to = Math.min(to, from + this._maxRecipients-1);
                     this.txtFieldTo.setValue(to+1);
                 }
                 if (!this.api.asc_DownloadAsMailMerge(this.cmbMergeTo.getValue(), from, to, type)) {
@@ -607,13 +635,17 @@ define([
         },
 
         onMergeClick: function(type, btn, e) {
-            var from = 0, to = Math.min(Math.max(this._state.recipientsCount-1, 0), 99);
+            this.confirmMaxRecipients(this.mergeToMail);
+        },
+
+        mergeToMail: function() {
+            var from = 0, to = Math.min(Math.max(this._state.recipientsCount-1, 0), this._maxRecipients-1);
             if (this.radioFromTo.getValue()) {
                 if (!this.checkFromToValues())
                     return;
                 from = parseInt(this.txtFieldFrom.getValue())-1;
                 to = parseInt(this.txtFieldTo.getValue())-1;
-                to = Math.min(to, from + 99);
+                to = Math.min(to, from + this._maxRecipients-1);
                 this.txtFieldTo.setValue(to+1);
             }
             if (this.emailAddresses==undefined) {
@@ -707,7 +739,7 @@ define([
 
         sendMergeDataByEmail: function() {
             if (this.api) {
-                var from = 0, to = Math.min(Math.max(this._state.recipientsCount-1, 0), 99);
+                var from = 0, to = Math.min(Math.max(this._state.recipientsCount-1, 0), this._maxRecipients-1);
                 if (this.radioCurrent.getValue()) {
                     from = to = parseInt(this.txtFieldNum.getValue())-1;
                 } else if (this.radioFromTo.getValue()) {
@@ -919,7 +951,8 @@ define([
         txtFromToError: '"From" value must be less than "To" value',
         textMergeFields: 'Merge Fields',
         textGoToMail: 'Go to Mail',
-        textAddRecipients: 'Add some recipients to the list first'
+        textAddRecipients: 'Add some recipients to the list first',
+        warnMaxRecipients: 'Only the first %1 of %2 records will be merged. To merge the rest, use "From" and "To". Do you want to continue?'
 
     }, DE.Views.MailMergeSettings || {}));
 });
